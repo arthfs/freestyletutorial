@@ -1,11 +1,9 @@
 'use client'
 import { Button } from '@mui/material'
 import React, { useEffect, useState } from 'react'
-import { firestore_reference,storage_reference} from '../firebase'
 import { getcontext } from '../context'
-import { deleteDoc } from 'firebase/firestore'
-import { getDoc,doc,updateDoc } from 'firebase/firestore'
-import { uploadBytes,ref, getDownloadURL, deleteObject } from 'firebase/storage'
+import { dataRequest, uploadProfileImage } from '../lib/data-client'
+import type { Profile } from '../lib/data-types'
 import Image from 'next/image'
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import Dialog from '@mui/material/Dialog';
@@ -16,18 +14,17 @@ import DialogTitle from '@mui/material/DialogTitle';
 import { signOut } from 'next-auth/react'
 import AutohideSnackbar from '../components/snackbar'
 
-let originalname = '',originalphotoname = '', originalphotourl:string;
+let originalname = '', originalphotourl:string;
 export default function Page() {
     const [profilepicture,setprofilepicture] = useState('')
    
     const[name,setname] = useState('')
-    const {user,loading} = getcontext()
-    const user_ref = doc(firestore_reference,`users/${user!.id}`)
+    const {user,loading,setUser} = getcontext()
     const [file, setFile] = useState<File | null>(null);
     const [opendialog, setOpen] = React.useState(false);
     const [opened,setopened] = useState(false)
+    const [error, setError] = useState(false)
     const updateopen = ()=>{setopened(true)
-      console.log(opened)
     }
       const handleClickOpen = () => {
         setOpen(true);
@@ -40,23 +37,27 @@ export default function Page() {
     
 
     useEffect(()=>{
-        if (!loading)
-        {   const ref_user = doc(firestore_reference, `/users/${user!.id}`);
-            getDoc(ref_user).then((snapshot)=>{
-                if (snapshot.exists())
-                {
-                   
-                setprofilepicture(snapshot.data()['photourl'])
-                setname(snapshot.data()['name'])
-                 originalname = snapshot.data()['name']
-                 originalphotourl = snapshot.data()['photourl']
-                 originalphotoname = snapshot.data()['photoname']
-                }
-                
-            })
-           
-
+        let active = true;
+        if (!loading && user)
+        {
+            setname(user.name)
+            originalname = user.name
+            if (user.photoname === 'private-avatar-v1') {
+                dataRequest<{ url: string }>('storage-avatar').then(({ url }) => {
+                    if (active) {
+                        setprofilepicture(url)
+                        originalphotourl = url
+                    }
+                }).catch((cause) => {
+                    console.error('Failed to load profile picture:', cause)
+                    if (active) setError(true)
+                })
+            } else {
+                setprofilepicture(user.photourl)
+                originalphotourl = user.photourl
+            }
         }
+        return () => { active = false }
     },[user,loading])
 
    
@@ -69,128 +70,174 @@ if (!user || !user.id) {
   return <div>Please sign in to view this content.</div>;
 }
 
-const handleupload = async (filename:string,file:File)=>{
-    const storage_ref = ref(storage_reference, `profilepictures/${filename}`);
-    const task = uploadBytes(storage_ref,file)
-    await task;
-    const url = await getDownloadURL(storage_ref)
-   
-    updateDoc(user_ref,{'photoname':filename,'photourl':url})
+const handleupload = async (file:File)=>{
+    const { profile } = await uploadProfileImage<{ profile: Profile }>(file);
+    setUser(profile);
+    const { url } = await dataRequest<{ url: string }>('storage-avatar');
+    setprofilepicture(url);
+    originalphotourl = url;
+    setFile(null);
 
 }
 
   return (
-    <div>
-        <div className='pagetitle'> Settings</div>
-        <div className='formcontainer'>
-            <div className='settingsform'>
-                <div className='profilepicture'>
-                    {
-                      profilepicture &&  <Image className='settingsprofilepicture' src={profilepicture} width={40} height={40} alt='profilepicture'></Image> 
-                    }
-                
-                </div>
-                { profilepicture &&
-                  <div> 
-                     <HighlightOffIcon style={{'color':'red'}}></HighlightOffIcon>
-                     <button onClick={async()=>{
-                    
-                          
-                            const deleteref = ref(storage_reference,`profilepictures/${originalphotoname}`)
-                            await   deleteObject(deleteref)
-                            await updateDoc(user_ref,{'photoname':'','photourl':''})
-                        
-                                    }}> Remove picture
-                    </button> 
-                  </div>
-                }
-                <div className='settingsformfield'> 
-                    <label style={{width:'100%'}}  > Display name</label>
-                    <div className='inputwrapper'> <input style={{textAlign:'end'}}  type='text' value={name} onChange={(event)=>{ if (event.target!=null) setname(event?.target.value)}} ></input>  </div>
-                </div>
-                
-                <div className='settingsformfield'>
-                    <label  > Update my picture</label>
-                    <div className='inputwrapper'></div>  
-                            <input style={{textAlign:'end'}}  type='file' accept='image/*' onChange={(event)=>{
-                            if (event.target.files!=null) 
-                            {
-                            setFile(event?.target.files[0])
-                            setprofilepicture(URL.createObjectURL(event?.target.files[0]))
-                            }
-                           }}>
-                            </input> 
-                    </div>
-               
-               </div>
-
-                 <div className='buttons' style={{}}>     
-                    <Button className='settingsbtn' variant='outlined' onClick={async()=>{
-                       
-                        const user_ref = doc(firestore_reference,`users/${user.id}`)
-                       if (name.localeCompare(originalname)!=0)
-                        { 
-                          await updateDoc(user_ref,{'name':name})
-                           updateopen()
-                        }
-                        if (file!=null)
-                        {
-                            if (originalname.localeCompare(file.name)!=0)  {
-                              handleupload(file?.name,file)
-                               updateopen()
-                            }
-                        }
-                      
-                    
-                    }}> Save changes </Button> 
-                    <AutohideSnackbar opened = {opened} onClose={()=>{setopened(false) } } severity='success'autoHideDuration={5000} notif={"Changes made successfully"}></AutohideSnackbar>
-                    <Button variant='outlined' onClick={()=>{
-                       
-                        setname(originalname)
-                        try{
-                        setprofilepicture(originalphotourl)
-                        } catch (e) 
-                      {
-                        setprofilepicture('')
-                        console.log(e)
-                      }
-                    }}> Cancel </Button> 
-                 </div>
-                  <div> <Button variant='contained' onClick={handleClickOpen} >Delete my account</Button> </div>
-                    <React.Fragment>
-                       
-                              <Dialog
-                                open={opendialog}
-                                onClose={handleClosedialog}
-                                aria-labelledby="alert-dialog-title"
-                                aria-describedby="alert-dialog-description"
-                              >
-                                <DialogTitle id="alert-dialog-title">
-                                  {"Are you sure you want to delete your account"}
-                                </DialogTitle>
-                                <DialogContent>
-                                  <DialogContentText id="alert-dialog-description">
-                                    
-                                  </DialogContentText>
-                                </DialogContent>
-                                <DialogActions>
-                                  <Button onClick= {async()=>{
-                                    handleClosedialog()
-                                    await deleteDoc( doc(firestore_reference,`users/${user.id}`))
-                                    await signOut({redirectTo:'/login'})
-                                  }}
-                                    
-                                    >Yes</Button>
-                                  <Button onClick={handleClosedialog} autoFocus>
-                                    No
-                                  </Button>
-                                </DialogActions>
-                              </Dialog>
-                      </React.Fragment>
-            </div>
-      
-          
+    <main className="page-shell">
+      <header className="page-heading">
+        <div>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-deck">Manage your profile details and picture.</p>
         </div>
-    
-  )
+      </header>
+      {error && (
+        <p className="error-message" role="alert">
+          Unable to save changes. Images must be PNG, JPEG, GIF, or WebP and at most 2 MB.
+        </p>
+      )}
+      <div className="settings-layout">
+        <form
+          className="settings-form"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setError(false);
+            let changed = false;
+            try {
+              if (name.trim() && name !== originalname) {
+                const { profile } = await dataRequest<{ profile: Profile }>("profile-update", { name: name.trim() });
+                setUser(profile);
+                originalname = profile.name;
+                setname(profile.name);
+                changed = true;
+              }
+              if (file) {
+                await handleupload(file);
+                changed = true;
+              }
+              if (changed) updateopen();
+            } catch (cause) {
+              console.error("Failed to save settings:", cause);
+              setError(true);
+            }
+          }}
+        >
+          <div className="settings-profile">
+            <div className="profile-picture">
+              {profilepicture && (
+                <Image
+                  unoptimized
+                  src={profilepicture}
+                  width={92}
+                  height={92}
+                  alt="Profile picture preview"
+                />
+              )}
+            </div>
+            {profilepicture && (
+              <Button
+                className="button button-small"
+                type="button"
+                onClick={async () => {
+                  try {
+                    const { profile } = await dataRequest<{ profile: Profile }>("storage-remove-avatar");
+                    setUser(profile);
+                  } catch (cause) {
+                    console.error("Failed to remove picture:", cause);
+                    setError(true);
+                  }
+                }}
+              >
+                <HighlightOffIcon /> Remove picture
+              </Button>
+            )}
+          </div>
+          <div className="settings-field">
+            <label className="field-label" htmlFor="display-name">Display name</label>
+            <input
+              className="field"
+              id="display-name"
+              type="text"
+              value={name}
+              onChange={(event) => setname(event.target.value)}
+              required
+            />
+          </div>
+          <div className="settings-field">
+            <label className="field-label" htmlFor="profile-picture">Update my picture</label>
+            <input
+              className="field"
+              id="profile-picture"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              onChange={(event) => {
+                const nextFile = event.target.files?.[0];
+                if (nextFile) {
+                  setFile(nextFile);
+                  setprofilepicture(URL.createObjectURL(nextFile));
+                }
+              }}
+            />
+          </div>
+          <div className="settings-actions">
+            <Button className="button button-primary" type="submit">Save changes</Button>
+            <Button
+              className="button"
+              type="button"
+              onClick={() => {
+                setname(originalname);
+                setFile(null);
+                setprofilepicture(originalphotourl || "");
+              }}
+            >
+              Cancel
+            </Button>
+            <AutohideSnackbar
+              opened={opened}
+              onClose={() => setopened(false)}
+              severity="success"
+              autoHideDuration={5000}
+              notif="Changes made successfully"
+            />
+          </div>
+        </form>
+
+        <aside className="danger-zone">
+          <h2>Profile</h2>
+          <p>Deleting your profile removes its saved progress and signs you out.</p>
+          <Button className="button danger-button" onClick={handleClickOpen}>
+            Delete my profile
+          </Button>
+        </aside>
+      </div>
+      <Dialog
+        open={opendialog}
+        onClose={handleClosedialog}
+        aria-labelledby="delete-account-title"
+        aria-describedby="delete-account-description"
+      >
+        <DialogTitle id="delete-account-title">Delete your profile?</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-account-description">
+            This will delete your profile and saved progress, and sign you out. Your Google account will not be deleted.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button className="button" onClick={handleClosedialog}>Cancel</Button>
+          <Button
+            className="button button-primary"
+            onClick={async () => {
+              try {
+                handleClosedialog();
+                await dataRequest("profile-delete");
+                await signOut({ redirectTo: "/login" });
+              } catch (cause) {
+                console.error("Failed to delete profile:", cause);
+                setError(true);
+              }
+            }}
+          >
+            Delete profile
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </main>
+  );
 }

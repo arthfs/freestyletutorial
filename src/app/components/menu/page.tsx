@@ -1,121 +1,131 @@
-"use client"
-import * as React from 'react';
-import Button from '@mui/material/Button';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import Link from 'next/link';
-import MenuIcon from '@mui/icons-material/Menu';
-import { signOut } from 'next-auth/react';
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import FormDialog from '../request/page';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
+import { signOut, useSession } from "next-auth/react";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import FormDialog from "../request/page";
+import { getcontext } from "../../context";
 
-
+const tutorialRoutes = [
+  { label: "Lower", href: "/tutorials/lower" },
+  { label: "Upper", href: "/tutorials/upper" },
+  { label: "Sit", href: "/tutorials/sit" },
+];
 
 export default function BasicMenu() {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  
- const [opendialog, setOpen] = React.useState(false);
-
-  const handleClickOpen = () => {
-    setOpen(true);
-  };
-
-  const handleClosedialog = () => {
-    setOpen(false);
-  };
-
-
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
   const pathname = usePathname();
+  const { user } = getcontext();
+  const { status } = useSession();
+  const [logoutOpen, setLogoutOpen] = React.useState(false);
 
-  // Define routes where the menu should not appear
-  const hideMenuRoutes = ["/login", "/register"];
+  if (pathname === "/login" || pathname === "/register") return null;
 
-  if (hideMenuRoutes.includes(pathname)) {
-    return null; // Do not render the menu
-  }
+  const isCurrent = (href: string) =>
+    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const tutorialIsCurrent = pathname.startsWith("/tutorials/");
+
   return (
-    <div className='menubtn'  >
-      <Button
-        id="basic-button"
-        aria-controls={open ? 'basic-menu' : undefined}
-        aria-haspopup="true"
-        aria-expanded={open ? 'true' : undefined}
-        onClick={handleClick}
+    <>
+      <header className="site-header">
+        <Link className="site-brand" href="/" aria-label="Freestyle home">
+          Freestyle
+        </Link>
+        <nav className="site-nav" aria-label="Main navigation">
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+            Home
+          </Link>
+          <details className="nav-dropdown">
+            <summary aria-current={tutorialIsCurrent ? "page" : undefined}>
+              Tutorials
+            </summary>
+            <div className="nav-dropdown-menu">
+              {tutorialRoutes.map((route) => (
+                <Link
+                  key={route.href}
+                  href={route.href}
+                  aria-current={isCurrent(route.href) ? "page" : undefined}
+                >
+                  {route.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <Link
+            href="/progress-tracker"
+            aria-current={isCurrent("/progress-tracker") ? "page" : undefined}
+          >
+            Progress
+          </Link>
+          <Link
+            href="/bookmarked"
+            aria-current={isCurrent("/bookmarked") ? "page" : undefined}
+          >
+            Saved
+          </Link>
+          <Link
+            href="/glossary"
+            aria-current={isCurrent("/glossary") ? "page" : undefined}
+          >
+            Glossary
+          </Link>
+        </nav>
+        <div className="site-actions">
+          {status === "authenticated" ? <>
+          <FormDialog />
+          <details className="site-menu">
+            <summary className="site-account">
+              {user?.name || "Account"}
+            </summary>
+            <div className="site-menu-panel">
+              <Link href="/settings">Settings</Link>
+              <Link href="/about">About</Link>
+              <a href="mailto:arthursaintlouis96@gmail.com">Contact</a>
+              <button type="button" onClick={() => setLogoutOpen(true)}>
+                Sign out
+              </button>
+            </div>
+          </details>
+          </> : (
+            <Link className="site-account" href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}>
+              Sign in
+            </Link>
+          )}
+        </div>
+      </header>
+      <Dialog
+        open={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        aria-labelledby="logout-dialog-title"
       >
-       <MenuIcon fontSize='large'/>
-      </Button>
-      <Menu 
-        id="basic-menu"
-        anchorEl={anchorEl}
-        open={open}
-        onClose={handleClose}
-        MenuListProps={{
-          'aria-labelledby': 'basic-button',
-        }}
-      >
-       <Link href={'/'}> <MenuItem onClick={handleClose}>  Home </MenuItem> </Link>
-       <Link  href={'/tutorials/lower'}> <MenuItem  onClick={handleClose}>  Tuto Lower </MenuItem> </Link>
-       <Link href={'/tutorials/sit'}>  <MenuItem onClick={handleClose}> Tuto Sit </MenuItem> </Link>
-       <Link href={'/tutorials/upper'}>  <MenuItem onClick={handleClose}> Tuto Upper </MenuItem> </Link>
-       <Link href={'/progress-tracker'}>  <MenuItem onClick={handleClose}> My progress </MenuItem> </Link>
-       <Link href={'/bookmarked'}>  <MenuItem onClick={handleClose}> Bookmarked </MenuItem> </Link>
-       <Link href={'/glossary'}>  <MenuItem onClick={handleClose}> Glossary </MenuItem> </Link>
-       <MenuItem> <FormDialog/></MenuItem>
-       <Link href={'mailto:arthursaintlouis96@gmail.com'}>  <MenuItem onClick={handleClose}> Contact me </MenuItem> </Link>
-       <Link href={'/about'}>  <MenuItem onClick={handleClose}> About me </MenuItem> </Link>
-       <Link href={'/settings'}>  <MenuItem onClick={handleClose}> Settings </MenuItem> </Link>
-      
-       <form action={ async()=>  {
-        handleClickOpen()
-            //await signOut({redirectTo:'/login'})
-         }} 
-            
-        >
-          <MenuItem>  <button type='submit'> Logout </button> </MenuItem>
-        </form>
-      </Menu>
-       <React.Fragment>
-     
-            <Dialog className='logoutdialog'
-              open={opendialog}
-              onClose={handleClosedialog}
-              aria-labelledby="alert-dialog-title"
-              aria-describedby="alert-dialog-description"
-            >
-              <DialogTitle id="alert-dialog-title">
-                {"Are you sure you want to sign out?"}
-              </DialogTitle>
-              <DialogContent>
-                <DialogContentText id="alert-dialog-description">
-                  
-                </DialogContentText>
-              </DialogContent>
-              <DialogActions>
-                <Button onClick= {async()=>{
-                  handleClosedialog()
-                  await signOut({redirectTo:'/login'})
-                }}
-                  
-                  >Yes</Button>
-                <Button onClick={handleClosedialog} autoFocus>
-                  No
-                </Button>
-              </DialogActions>
-            </Dialog>
-    </React.Fragment>
-    </div>
+        <DialogTitle id="logout-dialog-title">Sign out of Freestyle?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            You can sign in again at any time to return to your tutorials and
+            progress.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button className="button" onClick={() => setLogoutOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            className="button button-primary"
+            onClick={async () => {
+              setLogoutOpen(false);
+              await signOut({ redirectTo: "/login" });
+            }}
+          >
+            Sign out
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
-

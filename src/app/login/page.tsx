@@ -1,82 +1,57 @@
-'use client';  // Ensures this is a client-side component
+"use client";
 
-import { setDoc, collection, doc,  query, where, limit, getDocs } from "firebase/firestore";
-import { signIn } from "next-auth/react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { firestore_reference } from "../firebase";
 import Image from "next/image";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+function returnToTutorial() {
+  const callback = new URLSearchParams(window.location.search).get("callbackUrl");
+  if (!callback || !callback.startsWith("/tutorials/") || /[\\\u0000-\u001f]/.test(callback)) return "/";
+  const url = new URL(callback, window.location.origin);
+  return url.origin === window.location.origin && url.pathname.startsWith("/tutorials/")
+    ? url.pathname
+    : "/";
+}
 
 export default function SignIn() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { status } = useSession();
+  const [error, setError] = useState(false);
 
-  const test = async(email:string)=>{
-    const new_user = query (collection( firestore_reference,'users'),where('email','==',email),limit(1))
-    const data = await getDocs(new_user)
-  
-    return data
-  }
+  useEffect(() => {
+    if (status === "authenticated") router.replace(returnToTutorial());
+  }, [router, status]);
 
-  useEffect (()=>{
-    if (status == 'authenticated')
-    {
-    
-      test(`${session.user?.email}`).then(async(result)=>{
-       if (result.empty)
-       {
-
-       const reference =  doc(firestore_reference,`/users/${session.user?.id}`)
-
-       try
-       {
-        await setDoc(reference,{
-          'id' : session.user?.id,
-          'name' : session.user?.name,
-          'photo' : session.user?.image,
-          'email': session.user?.email,
-          'bookmarked' : [],
-          'completed' :[],
-          'liked' : []
-        },{merge:true})
-      
-       }
-
-       catch(e) 
-       {
-        console.log(e)
-       }
-        
-      }
-        router.push('/')
-      })
-      
+  const handleSignIn = async () => {
+    setError(false);
+    try {
+      await signIn("google", { redirectTo: returnToTutorial() });
+    } catch (cause) {
+      console.error("Failed to start Google sign-in:", cause);
+      setError(true);
     }
-
-  },[router, session, status])
-  const handleSignIn = async (e: { preventDefault: () => void; }) => {
-    e.preventDefault(); // Prevent the form from refreshing the page
-     await signIn("google", { redirect:false }).then(()=>{console.log('true')}) // This automatically handles the redirect
-    
- 
   };
-//console.log()
+
   return (
-    <div className="loginpage">
-      <div style={{fontSize:'40px',color:'white',textAlign:'center'}}>Login Page</div>
-       
-      <div className="loginsection" onClick={handleSignIn}>
-        
-        <div className="loginbutton">
-        <Image src="/google.png" alt='logo' width={40} height={40} style={{borderRadius:20}}></Image>
-       
-          <div style={{cursor:'default'}}>Sign in with Google</div>
-        
-        </div>
-        
-    </div>
- 
-    </div>
+    <main className="login-page">
+      <section className="login-story" aria-label="About the tutorial library">
+        <h1>Build your next trick one step at a time.</h1>
+        <p>Learn each trick in one video with three simple steps.</p>
+      </section>
+      <section className="login-panel">
+        <h2>Sign in to continue</h2>
+        <p>Save tutorials and keep track of the tricks you have completed.</p>
+        {error && (
+          <p className="error-message" role="alert">
+            Sign-in could not be started. Please try again.
+          </p>
+        )}
+        <button className="login-button" type="button" onClick={handleSignIn}>
+          <Image src="/google.png" alt="" width={26} height={26} />
+          <span>Sign in with Google</span>
+        </button>
+      </section>
+    </main>
   );
 }

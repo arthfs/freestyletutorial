@@ -11,18 +11,23 @@ export default function Glossary() {
   const tricks = ['latw','hmatw','htatw','tatw','lmatw','mgatw','alatw','htaatw','laatw','atw','amatw','ahmatw','ahtatw','atatw','htw','matw','rlebatw','aatw'].sort()
 
   return (
-    <div>
-      <div className="pagetitle">   {"Glossary"} </div>
-      <div className="tricks">
-        {
-          tricks.map((trick: string)=>  
-          <div key={trick} className="trick" >
-            <div>{`${trick.charAt(0).toUpperCase()}${trick.slice(1)}`+"  :"}</div>  <div>{ `${ref[trick].charAt(0).toUpperCase()}${ref[trick].slice(1)} `}</div>
-          </div>)
-        }
-      
-      </div>
-      
-      </div>
-  )
+    <main className="page-shell">
+      <header className="page-heading">
+        <div>
+          <h1 className="page-title">Trick glossary</h1>
+          <p className="page-deck">A quick reference for abbreviations used in freestyle football.</p>
+        </div>
+      </header>
+      <dl className="glossary-list">
+        {tricks.map((trick: string) => (
+          <div key={trick} className="glossary-entry">
+            <dt className="glossary-term">{trick.toUpperCase()}</dt>
+            <dd className="glossary-definition">
+              {ref[trick].charAt(0).toUpperCase() + ref[trick].slice(1)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </main>
+  );
 }

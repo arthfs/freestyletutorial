@@ -1,160 +1,125 @@
-'use client'
-import * as React from 'react';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import { addDoc, collection } from 'firebase/firestore';
-import { firestore_reference } from '@/app/firebase';
-import { getcontext } from '@/app/context';
+"use client";
 
-import Snackbar, { SnackbarCloseReason } from '@mui/material/Snackbar';
-import IconButton from '@mui/material/IconButton';
-import CloseIcon from '@mui/icons-material/Close';
-
+import * as React from "react";
+import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import Snackbar, { type SnackbarCloseReason } from "@mui/material/Snackbar";
+import IconButton from "@mui/material/IconButton";
+import CloseIcon from "@mui/icons-material/Close";
+import { dataRequest } from "@/app/lib/data-client";
 
 export default function FormDialog() {
+  const [open, setOpen] = React.useState(false);
   const [opensnackbar, setOpensnackbar] = React.useState(false);
+  const [requestError, setRequestError] = React.useState(false);
+  const [trick, settrick] = React.useState("");
 
-  const handleClick = () => {
-    setOpensnackbar(true);
+  const handleClose = () => {
+    settrick("");
+    setOpen(false);
   };
 
   const handleClosesnackbar = (
     event: React.SyntheticEvent | Event,
     reason?: SnackbarCloseReason,
   ) => {
-    if (reason === 'clickaway') {
-      return;
-    }
-
-    setOpensnackbar(false);
+    if (reason !== "clickaway") setOpensnackbar(false);
   };
-const action = (
-    <React.Fragment>
-      <Button color="inherit" size="small" onClick={handleClosesnackbar}>
-        UNDO
-      </Button>
-      <IconButton
-        size="small"
-        aria-label="close"
-        color="inherit"
-        onClick={handleClosesnackbar}
-      >
-        <CloseIcon fontSize="small" />
-      </IconButton>
-    </React.Fragment>
+
+  const handleSubmit = async () => {
+    const requestedTrick = trick.trim();
+    if (!requestedTrick) return;
+    setRequestError(false);
+    try {
+      await dataRequest("request", { trick: requestedTrick });
+      handleClose();
+      setOpensnackbar(true);
+    } catch (cause) {
+      console.error("Failed to submit tutorial request:", cause);
+      setRequestError(true);
+    }
+  };
+
+  const action = (
+    <IconButton
+      size="small"
+      aria-label="Close notification"
+      color="inherit"
+      onClick={handleClosesnackbar}
+    >
+      <CloseIcon fontSize="small" />
+    </IconButton>
   );
 
-
-  const [open, setOpen] = React.useState(false);
-  const [trick,settrick] = React.useState('')
- const {user} = getcontext() 
-  const handleClickOpen = () => {
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    settrick('')
-    setOpen(false);
-  };
-React.useEffect(()=>{
- 
-    return ()=>{ settrick('')}
-},[])
-
   return (
-    <React.Fragment>
-      <h1  onClick={handleClickOpen}>
+    <>
+      <button
+        className="request-trigger"
+        type="button"
+        onClick={() => {
+          setRequestError(false);
+          setOpen(true);
+        }}
+      >
         Request a tutorial
-      </h1>
-      <Dialog className='requesttrick'
+      </button>
+      <Dialog
+        className="requesttrick"
         open={open}
         onClose={handleClose}
         PaperProps={{
-          component: 'form',
+          component: "form",
           onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-           
-           
-         
-            handleClose();
+            void handleSubmit();
           },
         }}
       >
-        <DialogTitle>Tutorial request</DialogTitle>
+        <DialogTitle>Request a tutorial</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Enter the name of the trick you would like i make a tutorial about in the future.
+            Which trick would you like to see in a future tutorial?
           </DialogContentText>
+          {requestError && (
+            <DialogContentText role="alert">
+              Unable to submit your request. Please try again.
+            </DialogContentText>
+          )}
           <TextField
             autoFocus
             required
             margin="dense"
-            id="name"
+            id="requested-trick"
             name="tutorial"
-            label="Name of the trick"
+            label="Trick name"
             type="text"
             fullWidth
-            variant="standard"
+            variant="outlined"
             value={trick}
-            onChange={(e)=>{settrick(e.target.value)}}
-            
+            onChange={(event) => settrick(event.target.value)}
           />
-
         </DialogContent>
         <DialogActions>
-          <Button variant='contained' onClick= {handleClose}
-        
-            >Cancel</Button>
-          <Button variant='contained'  onClick={ async()=>{
-           
-            const date = new Date()
-            const reference =  collection(firestore_reference,'/requests')
-
-         try
-         { 
-            await addDoc(reference ,
-                {
-                'name':user!._document.data.value.mapValue.fields.name,
-                'trick': trick ,
-                'date': date.toLocaleDateString()+' '+ date.toLocaleTimeString()
-                })
-            handleClose()
-            handleClick()
-         }
-         catch(e) 
-         {
-            console.log(e)
-           
-         }
-          
-          }}>Submit</Button>
+          <Button className="button" type="button" onClick={handleClose}>
+            Cancel
+          </Button>
+          <Button className="button button-primary" type="submit" disabled={!trick.trim()}>
+            Submit request
+          </Button>
         </DialogActions>
       </Dialog>
-       
-      <div  >
-          
-      
       <Snackbar
-       
         open={opensnackbar}
         autoHideDuration={4000}
         onClose={handleClosesnackbar}
-        message="Thanks for your sugestion"
+        message="Thanks for your suggestion."
         action={action}
-        ContentProps={{
-          sx: {
-            backgroundColor: '#4caf50', // your custom color
-            color: '#ffffff' // text color
-          }
-        }}
       />
-
- </div>
-    </React.Fragment>
+    </>
   );
 }
