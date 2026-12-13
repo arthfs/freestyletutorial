@@ -411,15 +411,6 @@ function Tutorial_page({ tutorial, path }: { tutorial: string, path: string }) {
       )}
 
       <div className="lesson-layout">
-        <aside className="lesson-rail" aria-label="The video contains three steps">
-          {[1, 2, 3].map((step) => (
-            <div className="lesson-rail-key" key={step}>
-              STEP
-              <strong>{String(step).padStart(2, "0")}</strong>
-            </div>
-          ))}
-        </aside>
-
         <section className="lesson-main" aria-label="Tutorial video and actions">
           {url ? (
             <video

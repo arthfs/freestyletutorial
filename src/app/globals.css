@@ -648,42 +648,9 @@ video {
 
 .lesson-layout {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1.5fr) minmax(270px, 0.82fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(270px, 0.82fr);
   gap: 24px;
   align-items: start;
-}
-
-.lesson-rail {
-  display: grid;
-  gap: 0;
-  border-right: 1px solid var(--rule-strong);
-  padding: 3px 15px 3px 0;
-}
-
-.lesson-rail-key {
-  min-height: 76px;
-  border-bottom: 1px solid var(--rule);
-  padding: 9px 5px 9px 0;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.lesson-rail-key:first-child {
-  border-top: 1px solid var(--rule);
-}
-
-.lesson-rail-key strong {
-  display: block;
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.lesson-rail-key.is-current {
-  border-left: 2px solid var(--red);
-  padding-left: 8px;
-  color: var(--red-dark);
 }
 
 .lesson-main {
@@ -871,6 +838,10 @@ video {
   gap: 12px;
   align-items: end;
   margin-top: 22px;
+}
+
+.comment-compose .MuiButton-root.button-primary {
+  color: var(--paper-light);
 }
 
 .field,
@@ -1256,7 +1227,7 @@ textarea.field,
   }
 
   .lesson-layout {
-    grid-template-columns: 64px minmax(0, 1.4fr) minmax(230px, 0.8fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(230px, 0.8fr);
     gap: 17px;
   }
 
@@ -1286,27 +1257,6 @@ textarea.field,
 
   .lesson-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lesson-rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-right: 0;
-    border-bottom: 1px solid var(--rule-strong);
-    padding: 0;
-  }
-
-  .lesson-rail-key,
-  .lesson-rail-key:first-child {
-    min-height: 0;
-    border-top: 1px solid var(--rule);
-    border-bottom: 0;
-    padding: 8px;
-  }
-
-  .lesson-rail-key.is-current {
-    border-left: 0;
-    border-top: 2px solid var(--red);
-    padding-left: 8px;
   }
 
   .lesson-video,
