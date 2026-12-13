@@ -218,6 +218,7 @@ function Tutorial_page({ tutorial, path }: { tutorial: string, path: string }) {
   const [comment, setComment] = useState('');
 
   const [url, setUrl] = useState('');
+  const [isPortrait, setIsPortrait] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const resumeRef = useRef<{ time: number; playing: boolean } | null>(null);
   const lastVideoError = useRef(0);
@@ -422,13 +423,15 @@ function Tutorial_page({ tutorial, path }: { tutorial: string, path: string }) {
         <section className="lesson-main" aria-label="Tutorial video and actions">
           {url ? (
             <video
-              className="lesson-video"
+              className={`lesson-video${isPortrait ? " lesson-video-portrait" : ""}`}
               ref={videoRef}
               controls
               playsInline
               src={url}
               aria-label={`${tutorial} tutorial video`}
-              onLoadedMetadata={() => {
+              onLoadedMetadata={(event) => {
+                const video = event.currentTarget;
+                setIsPortrait(video.videoHeight > video.videoWidth);
                 const resume = resumeRef.current;
                 if (resume && videoRef.current) {
                   videoRef.current.currentTime = resume.time;
