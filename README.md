@@ -1,12 +1,30 @@
-# Freestyle
+# LearnFreestyle
 
 Freestyle is a Next.js application for freestyle football tutorials and progress tracking.
+
+Live: [learnfreestyle.vercel.app](https://learnfreestyle.vercel.app)
+
+## Features
+
+- Freestyle football tutorials organized by category
+- Google OAuth sign-in for personalized progress tracking
+- Firebase backend for user data and content storage
+- Responsive UI built with Tailwind CSS
+
+## Tech Stack
+
+- **Framework:** Next.js (App Router)
+- **Language:** TypeScript
+- **Styling:** Tailwind CSS
+- **Auth:** NextAuth (Google OAuth)
+- **Database:** Firebase Firestore
+- **Deployment:** Vercel
 
 ## Firestore server access
 
 The browser accesses Firestore through the authenticated `/api/data` route. The
-deployed Firestore rules deny all client SDK access; the server uses Firebase
-Admin and its Google Cloud IAM identity instead. Keep those rules in place.
+Firestore rules in this repository deny all client SDK access when deployed;
+the server uses Firebase Admin and its Google Cloud IAM identity instead.
 
 On Vercel, configure these **server-only** environment variables:
 
@@ -78,38 +96,46 @@ separately. Do not remove legacy objects solely based on their filenames.
 
 Run `npm test` for the data-route authorization tests, or
 `node --test tests\data-route.test.cjs` to run that test file on Windows.
-
 ## Getting Started
 
-First, run the development server:
+Clone the repo and install dependencies:
+
+```bash
+git clone https://github.com/arthfs/freestyletutorial.git
+cd freestyletutorial
+npm install
+```
+
+Set up your environment variables (create a `.env.local` file):
+
+```
+NEXT_PUBLIC_API_KEY=
+NEXT_PUBLIC_AUTH_DOMAIN=
+NEXT_PUBLIC_PROJECT_ID=
+NEXT_PUBLIC_STORAGE_BUCKET=
+NEXT_PUBLIC_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_APP_ID=
+NEXT_PUBLIC_MEASUREMENT_ID=
+NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_KEY=
+AUTH_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+FIREBASE_SERVICE_ACCOUNT_JSON=
+COMMENT_SIGNING_SECRET=
+```
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to view it locally.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Deployed on [Vercel](https://vercel.com). Pushes to `main` trigger an automatic build and deploy.
 
-## Learn More
+## License
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
